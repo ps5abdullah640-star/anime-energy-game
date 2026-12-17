@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>قرية الطاقة - قدرات الأنمي</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10182b;color:white;font-family:system-ui,sans-serif}
+#scene{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.panel{background:#101a2bdc;border:1px solid #ffffff35;border-radius:13px;padding:9px 12px;font-size:13px;line-height:1.55;backdrop-filter:blur(8px)}
+#status{color:#a9eaff;font-weight:700}
+#camWrap{position:fixed;left:10px;bottom:10px;width:112px;height:84px;border-radius:12px;overflow:hidden;border:1px solid #ffffff66;background:#000}
+#cam{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#controls{position:fixed;right:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 135px)}
+button{border:0;border-radius:11px;padding:10px 12px;background:#d8b5ff;color:#160d25;font-weight:800;font-size:12px}
+#intro{position:fixed;inset:0;background:#091322ed;display:grid;place-items:center;padding:18px}
+.card{max-width:470px;padding:20px;border-radius:18px;background:#192943;border:1px solid #ffffff30;line-height:1.65}
+.card button{font-size:15px;background:#cda4ff;padding:12px 18px}
+small{opacity:.8}
+</style></head>
+<body>
+<div id="scene"></div>
+<div id="hud">
+ <div class="panel"><b>🏡 قرية الطاقة</b><br><span id="status">جاهز للتدريب</span></div>
+ <div class="panel">☝️ ارسم بإصبعك ثم اقبض: انشطار<br>✊ قبضة للأمام: صواريخ طاقة<br>✋ كف مفتوح وثابت: ستار بلاتينيوم</div>
+</div>
+<div id="camWrap"><video id="cam" autoplay playsinline muted></video></div>
+<div id="controls">
+ <button id="slice">تجربة الانشطار</button><button id="star">ستار بلاتينيوم</button><button id="rockets">صواريخ الطاقة</button><button id="reset">إعادة التدريب</button>
+</div>
+<div id="intro"><div class="card">
+<h2 style="margin-top:0">قرية الطاقة — نسخة القدرات</h2>
+<p>جرّب ثلاث قدرات أنمي خيالية في ساحة تدريب هادئة. فعّل الكاميرا للتحكم بحركات يدك، أو استخدم أزرار التجربة.</p>
+<ul><li><b>الانشطار:</b> ارسم مساراً بإصبع السبابة ثم أغلق يدك لتفعيل القطع.</li>
+<li><b>ستار بلاتينيوم:</b> افتح كفك وثبّته أمام الكاميرا لتظهر هالة أرجوانية ولكمات سريعة.</li>
+<li><b>صواريخ الطاقة:</b> وجّه قبضة يدك للأمام لتطلق مقذوفات طاقة خيالية وانفجاراً ضوئياً.</li></ul>
+<button id="start">تشغيل والكاميرا</button><p><small>الكاميرا تحتاج إذن المتصفح واتصال HTTPS. بعض المتصفحات قد لا تسمح بتشغيلها من ملف محلي.</small></p>
+</div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const host=document.querySelector('#scene'),status=document.querySelector('#status'),video=document.querySelector('#cam');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd5e8);scene.fog=new THREE.Fog(0x9bd5e8,20,58);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,100);camera.position.set(7,6,12);camera.lookAt(0,1,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe8f7ff,0x59664b,2));const sun=new THREE.DirectionalLight(0xfff1d5,2.4);sun.position.set(-5,11,7);sun.castShadow=true;scene.add(sun);
+const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),mat(0x78a86c));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+function house(x,z,c){let g=new THREE.Group(),b=new THREE.Mesh(new THREE.BoxGeometry(2,1.5,1.8),mat(c)),r=new THREE.Mesh(new THREE.ConeGeometry(1.55,.9,4),mat(0x914d43));b.position.y=.75;r.position.y=1.95;r.rotation.y=Math.PI/4;b.castShadow=r.castShadow=true;g.add(b,r);g.position.set(x,0,z);scene.add(g)}
+house(-5,-3,0xf0d4a0);house(5,-6,0xe8c5a0);house(-6,5,0xd8dfc0);house(6,4,0xf1d8ae);
+const rockMat=mat(0x777e89,.98);let halves=[],split=false;
+function makeRock(){halves.forEach(x=>scene.remove(x));halves=[];split=false;
+ for(let s of [-1,1]){let m=new THREE.Mesh(new THREE.BoxGeometry(1.1,2.2,1.7),rockMat);m.position.set(s*.55,1.15,-1);m.castShadow=m.receiveShadow=true;m.userData.side=s;scene.add(m);halves.push(m)}}
+makeRock();
+const purple=new THREE.MeshBasicMaterial({color:0xb66bff,transparent:true,opacity:.95});
+function glowLine(points){let curve=new THREE.CatmullRomCurve3(points);let obj=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(12,points.length*5),.045,8,false),purple);scene.add(obj);setTimeout(()=>scene.remove(obj),1300)}
+function splitRock(){if(split)return;split=true;glowLine([new THREE.Vector3(-1,1.2,-.08),new THREE.Vector3(0,1.2,-.08),new THREE.Vector3(1,1.2,-.08)]);halves.forEach(h=>{h.position.x+=h.userData.side*.9;h.rotation.z=h.userData.side*.12});status.textContent='انشطار أرجواني!';}
+function starPower(){status.textContent='STAR PLATINUM — ORA ORA!';let aura=new THREE.Mesh(new THREE.TorusGeometry(1.2,.09,10,48),new THREE.MeshBasicMaterial({color:0xb56cff}));aura.position.set(0,1.6,1);scene.add(aura);let sparks=[];for(let i=0;i<18;i++){let p=new THREE.Mesh(new THREE.SphereGeometry(.11,8,8),new THREE.MeshBasicMaterial({color:0xe0baff}));p.position.set((Math.random()-.5)*3,1+Math.random()*2,Math.random()*1.5);scene.add(p);sparks.push(p)}let start=performance.now();function pulse(t){let k=(t-start)/1100;aura.scale.setScalar(1+k*.8);sparks.forEach((p,i)=>{p.position.x+=Math.sin(t*.03+i)*.025;p.position.y+=Math.cos(t*.04+i)*.02});if(k<1)requestAnimationFrame(pulse);else{scene.remove(aura);sparks.forEach(p=>scene.remove(p));status.textContent='جاهز للتدريب'}}requestAnimationFrame(pulse)}
+function rockets(){status.textContent='إطلاق صواريخ الطاقة!';for(let i=0;i<5;i++){let m=new THREE.Mesh(new THREE.ConeGeometry(.16,.65,10),new THREE.MeshBasicMaterial({color:i%2?0xb66bff:0x9cecff}));m.rotation.x=-Math.PI/2;m.position.set((i-2)*.34,2.5,2);scene.add(m);let start=performance.now()+i*130;function fly(t){if(t<start){requestAnimationFrame(fly);return}m.position.z-=.23;m.position.y-=.012;if(m.position.z>-1.2)requestAnimationFrame(fly);else{scene.remove(m);let e=new THREE.Mesh(new THREE.SphereGeometry(.65,16,12),new THREE.MeshBasicMaterial({color:0xc5a1ff,transparent:true,opacity:.75}));e.position.set(m.position.x,.7,-1);scene.add(e);let s=performance.now();function boom(now){let q=(now-s)/420;e.scale.setScalar(1+q*2.8);e.material.opacity=1-q;if(q<1)requestAnimationFrame(boom);else scene.remove(e)}requestAnimationFrame(boom)}}requestAnimationFrame(fly)}setTimeout(()=>status.textContent='جاهز للتدريب',2200)}
+document.querySelector('#slice').onclick=splitRock;document.querySelector('#star').onclick=starPower;document.querySelector('#rockets').onclick=rockets;document.querySelector('#reset').onclick=()=>{makeRock();status.textContent='تمت إعادة التدريب'};
+let hands,lastTip=null,drawn=[],fistWas=false,lastStar=0,lastRocket=0,openStart=0;
+function finger(lm,tip,pip){return lm[tip].y<lm[pip].y}
+function isFist(lm){return !finger(lm,8,6)&&!finger(lm,12,10)&&!finger(lm,16,14)&&!finger(lm,20,18)}
+async function setup(){const mp=await import('https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js');const Hands=mp.Hands||window.Hands;hands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});hands.setOptions({maxNumHands:1,modelComplexity:1,minDetectionConfidence:.65,minTrackingConfidence:.6});hands.onResults(res=>{let lm=res.multiHandLandmarks?.[0];if(!lm){lastTip=null;fistWas=false;return}
+ const idx=finger(lm,8,6),mid=finger(lm,12,10),ring=finger(lm,16,14),pink=finger(lm,20,18),fist=isFist(lm),open=idx&&mid&&ring&&pink;
+ if(idx&&!mid&&!ring&&!pink){let p=lm[8];if(lastTip){let dx=p.x-lastTip.x,dy=p.y-lastTip.y;if(Math.hypot(dx,dy)>.012)drawn.push(new THREE.Vector3((.5-p.x)*5,3.3-p.y*4,-.2));if(drawn.length>1)glowLine(drawn.slice(-2));}lastTip={x:p.x,y:p.y};}
+ else {lastTip=null}
+ if(fist&&!fistWas){if(drawn.length>2){splitRock();drawn=[]}else if(performance.now()-lastRocket>1800){rockets();lastRocket=performance.now()}}
+ fistWas=fist;
+ if(open){if(!openStart)openStart=performance.now();if(performance.now()-openStart>950&&performance.now()-lastStar>2200){starPower();lastStar=performance.now();openStart=performance.now()}}else openStart=0;
+ });let stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480},audio:false});video.srcObject=stream;await video.play();async function tick(){if(hands&&video.readyState>=2)await hands.send({image:video});requestAnimationFrame(tick)}tick()}
+document.querySelector('#start').onclick=async()=>{document.querySelector('#intro').style.display='none';try{await setup();status.textContent='الكاميرا تعمل — ابدأ بحركات يدك'}catch(e){status.textContent='تعذّر تشغيل الكاميرا؛ جرّب الأزرار';console.error(e)}};
+function animate(){requestAnimationFrame(animate);renderer.render(scene,camera)}animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
